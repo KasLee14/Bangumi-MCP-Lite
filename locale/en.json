@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Bangumi-MCP-Lite",
+    "description": "Read-only Bangumi (bgm.tv) MCP server for querying anime, manga, games, music, people, characters, comments, and public collections.",
+    "detail": "docs/DETAIL.md"
+  }
+}

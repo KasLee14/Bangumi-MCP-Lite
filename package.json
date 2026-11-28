@@ -1,0 +1,74 @@
+{
+  "name": "bangumi-mcp-lite",
+  "version": "0.1.0",
+  "description": "Standalone read-only Bangumi MCP server for DSH and standard MCP clients (6 compact tools by default, zero-auth, zero-dependency bundle, auto proxy).",
+  "author": "Kas (https://github.com/KasLee14)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KasLee14/Bangumi-MCP-Lite.git"
+  },
+  "homepage": "https://github.com/KasLee14/Bangumi-MCP-Lite#readme",
+  "bugs": {
+    "url": "https://github.com/KasLee14/Bangumi-MCP-Lite/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "icon": "./icon.svg",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "mcp",
+    "model-context-protocol",
+    "bangumi",
+    "anime",
+    "acgn"
+  ],
+  "bin": {
+    "bangumi-mcp-lite": "server.mjs"
+  },
+  "exports": {
+    ".": "./server.mjs",
+    "./server": "./server.mjs",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "server.mjs",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:bundle": "node scripts/build-bundle.mjs",
+    "build": "tsc -p tsconfig.json && node scripts/build-bundle.mjs",
+    "prepack": "npm run build",
+    "setup:dsh": "node scripts/setup-dsh.mjs --strategy=package",
+    "setup:dsh:package": "node scripts/setup-dsh.mjs --strategy=package",
+    "setup:dsh:appdata": "node scripts/setup-dsh.mjs --strategy=appdata",
+    "setup:dsh:local": "node scripts/setup-dsh.mjs --strategy=local",
+    "start": "node server.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "verify:live": "npm run build:bundle && node scripts/verify-live.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.31.0",
+    "@types/node": "^24.19.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "undici": "^7.30.0",
+    "zod": "^4.3.6"
+  }
+}

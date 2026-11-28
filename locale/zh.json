@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Bangumi-MCP-Lite",
+    "description": "用于只读查询Bangumi条目信息的MCP工具",
+    "detail": "docs/DETAIL.md"
+  }
+}

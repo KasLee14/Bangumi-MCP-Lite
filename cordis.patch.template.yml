@@ -1,0 +1,11 @@
+- insert:
+    - id: mcp-bangumi
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: bangumi
+        transport: stdio
+        command: __NODE_COMMAND__
+        args: __SERVER_ARGS__
+        toolCallTimeoutMs: 60000
+        startupTimeoutMs: 15000
+        failOnStartupError: true

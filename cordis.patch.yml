@@ -1,0 +1,11 @@
+- insert:
+    - id: mcp-bangumi
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: bangumi
+        transport: stdio
+        command: 'node'
+        args: ['--input-type=module', '-e', 'import{homedir}from''node:os'';import{join}from''node:path'';import{existsSync,readdirSync}from''node:fs'';import{pathToFileURL}from''node:url'';const s=["bangumi-mcp-lite"],r=process.env.DSH_HOME||join(homedir(),''.dsh''),pd=join(r,''profiles'');const pref=[process.env.DSH_PROFILE,''desktop'',''web'',''default''].filter(Boolean);let dirs=[];try{dirs=readdirSync(pd,{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name);}catch{}const ps=[...new Set([...pref,...dirs])];const f=ps.map(p=>join(pd,p,''node_modules'',...s,''server.mjs'')).find(existsSync);if(f){await import(pathToFileURL(f).href);}else{try{await import("bangumi-mcp-lite/server");}catch(e){process.stderr.write(''bangumi-mcp bootstrap failed: server.mjs not found for bangumi-mcp-lite under ''+pd+'' (profiles: ''+(ps.join('','')||''none'')+''): ''+(e?.message||e)+''\n'');process.exit(1);}}']
+        toolCallTimeoutMs: 60000
+        startupTimeoutMs: 15000
+        failOnStartupError: true
