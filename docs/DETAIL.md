@@ -1,6 +1,6 @@
 # Bangumi-MCP-Lite
 
-面向 DSH 的轻量、独立、只读 Bangumi（bgm.tv）查询插件，内置零依赖单文件 MCP 服务端。
+轻量、独立、只读 Bangumi（bgm.tv）查询 MCP 工具插件。
 
 ## 核心特性
 

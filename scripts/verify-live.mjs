@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
-const bundleEntry = resolve('server.mjs');
-const pkgVersion = JSON.parse(readFileSync(resolve('package.json'), 'utf8')).version;
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const bundleEntry = resolve(REPO_ROOT, 'bin/server.mjs');
+const pkgVersion = JSON.parse(readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8')).version;
 
 async function callJson(client, name, args) {
   const res = await client.callTool({ name, arguments: args });

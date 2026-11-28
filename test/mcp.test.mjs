@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -16,7 +17,7 @@ import {
   resolveProxyForUrl,
 } from '../dist/proxy.js';
 import { cleanBbcode, truncateText } from '../dist/formatters.js';
-import { PACKAGE_BOOTSTRAP_CODE } from '../scripts/setup-dsh.mjs';
+import { PACKAGE_BOOTSTRAP_CODE, parseArgs } from '../scripts/setup-dsh.mjs';
 
 const COMPACT_TOOLS = [
   'search',
@@ -160,24 +161,26 @@ test('Unified package metadata, locales, docs, icon, portable cordis.patch.yml, 
   assert.notEqual(pkg.private, true, 'package.json must be publishable (not private)');
   assert.equal(pkg.dependencies, undefined, 'runtime dependencies should be bundled so npx/DSH installs are zero-dep');
   assert.ok(pkg.description && pkg.description.length > 5);
-  assert.equal(pkg.icon, './icon.svg');
-  assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml');
-  assert.equal(pkg.bin?.['bangumi-mcp-lite'], 'server.mjs');
-  assert.equal(pkg.exports['.'], './server.mjs');
-  assert.equal(pkg.exports['./server'], './server.mjs');
+  assert.equal(pkg.icon, './dsh/icon.svg');
+  assert.equal(pkg.dsh?.bundle?.patch, './dsh/cordis.patch.yml');
+  assert.equal(pkg.bin?.['bangumi-mcp-lite'], 'bin/server.mjs');
+  assert.equal(pkg.exports['.'], './bin/server.mjs');
+  assert.equal(pkg.exports['./server'], './bin/server.mjs');
+  assert.equal(pkg.exports['./dsh/*'], './dsh/*');
+  assert.equal(pkg.exports['./cordis.patch.yml'], './dsh/cordis.patch.yml');
   assert.equal(pkg.exports['./locale/*.json'], './locale/*.json');
   assert.equal(pkg.exports['./package.json'], './package.json');
-  for (const requiredFile of ['server.mjs', 'cordis.patch.yml', 'icon.svg', 'locale', 'docs', 'README.md', 'LICENSE']) {
+  for (const requiredFile of ['bin/server.mjs', 'dsh/cordis.patch.yml', 'dsh/icon.svg', 'locale', 'docs', 'README.md', 'LICENSE']) {
     assert.ok(pkg.files.includes(requiredFile), `missing ${requiredFile} in package.json files`);
   }
 
-  assert.ok(existsSync(resolve('icon.svg')));
-  assert.ok(readFileSync(resolve('icon.svg'), 'utf8').includes('<svg'));
+  assert.ok(existsSync(resolve('dsh/icon.svg')));
+  assert.ok(readFileSync(resolve('dsh/icon.svg'), 'utf8').includes('<svg'));
   assert.ok(existsSync(resolve('docs/DETAIL.md')));
   assert.ok(existsSync(resolve('LICENSE')));
 
-  const serverBundleHead = readFileSync(resolve('server.mjs'), 'utf8').slice(0, 64);
-  assert.ok(serverBundleHead.startsWith('#!/usr/bin/env node\n'), 'server.mjs must start with LF node shebang');
+  const serverBundleHead = readFileSync(resolve('bin/server.mjs'), 'utf8').slice(0, 64);
+  assert.ok(serverBundleHead.startsWith('#!/usr/bin/env node\n'), 'bin/server.mjs must start with LF node shebang');
 
   for (const loc of ['zh-CN.json', 'zh.json', 'en.json']) {
     const data = JSON.parse(readFileSync(resolve('locale', loc), 'utf8'));
@@ -188,13 +191,20 @@ test('Unified package metadata, locales, docs, icon, portable cordis.patch.yml, 
   const enLocale = JSON.parse(readFileSync(resolve('locale/en.json'), 'utf8'));
   assert.ok(!/[\u4e00-\u9fff]/.test(enLocale.meta.description), 'locale/en.json description should be in English');
 
-  const tpl = readFileSync(resolve('cordis.patch.template.yml'), 'utf8');
-  assert.ok(tpl.includes('failOnStartupError: true'));
+  const patch = readFileSync(resolve('dsh/cordis.patch.yml'), 'utf8');
+  assert.ok(patch.includes('failOnStartupError: true'), 'dsh/cordis.patch.yml must enable failOnStartupError');
+  assert.ok(patch.includes("command: 'node'"), 'dsh/cordis.patch.yml must use portable node command');
+  assert.ok(
+    patch.includes(`'${PACKAGE_BOOTSTRAP_CODE.replace(/'/g, "''")}'`),
+    'dsh/cordis.patch.yml must stay in sync with PACKAGE_BOOTSTRAP_CODE (run npm run setup:dsh)',
+  );
+  assert.ok(!/[A-Za-z]:[\\/]/.test(patch), 'dsh/cordis.patch.yml must not contain Windows absolute paths');
+  assert.ok(!/\/Users\/|\/home\//.test(patch), 'dsh/cordis.patch.yml must not contain Unix home absolute paths');
 
-  const patch = readFileSync(resolve('cordis.patch.yml'), 'utf8');
-  assert.ok(patch.includes("command: 'node'"), 'root cordis.patch.yml must use portable node command');
-  assert.ok(!/[A-Za-z]:[\\/]/.test(patch), 'root cordis.patch.yml must not contain Windows absolute paths');
-  assert.ok(!/\/Users\/|\/home\//.test(patch), 'root cordis.patch.yml must not contain Unix home absolute paths');
+  // Strict CLI arg parsing in setup-dsh.mjs
+  assert.equal(parseArgs(['--write-dsh']).writeDsh, true);
+  assert.equal(parseArgs(['--write-root']).writeDsh, true);
+  assert.throws(() => parseArgs(['--unknown-flag']), /Unknown option/);
 });
 
 test('proxy parsing supports env vars, Windows registry Clash output, and bypass rules', async () => {
@@ -341,9 +351,10 @@ test('single-file bundle runs without node_modules AND package strategy self-loc
     'my-custom-profile',
     'node_modules',
     'bangumi-mcp-lite',
+    'bin',
   );
   mkdirSync(installedBundleDir, { recursive: true });
-  copyFileSync(resolve('server.mjs'), join(installedBundleDir, 'server.mjs'));
+  copyFileSync(resolve('bin/server.mjs'), join(installedBundleDir, 'server.mjs'));
 
   // Launch from os.homedir() with zero node_modules in cwd!
   const transport = new StdioClientTransport({
@@ -362,13 +373,46 @@ test('single-file bundle runs without node_modules AND package strategy self-loc
     assert.equal(list.tools.length, 17);
   } finally {
     await client.close();
+  }
+
+  // Verify cwd profile priority over desktop when DSH_PROFILE is unset
+  const desktopBin = join(fakeDshHome, 'profiles', 'desktop', 'node_modules', 'bangumi-mcp-lite', 'bin');
+  mkdirSync(desktopBin, { recursive: true });
+  writeFileSync(join(desktopBin, 'server.mjs'), 'throw new Error("should not pick desktop over cwd profile");\n', 'utf8');
+  const cwdProfileTransport = new StdioClientTransport({
+    command: process.execPath,
+    args: ['--input-type=module', '-e', PACKAGE_BOOTSTRAP_CODE],
+    cwd: join(fakeDshHome, 'profiles', 'my-custom-profile'),
+    env: { ...process.env, DSH_HOME: fakeDshHome, DSH_PROFILE: '' },
+    stderr: 'pipe',
+  });
+  const cwdClient = new Client({ name: 'package-cwd-profile-test', version: SERVER_VERSION });
+  try {
+    await cwdClient.connect(cwdProfileTransport);
+    assert.equal(cwdClient.getInstructions(), COMPACT_INSTRUCTIONS);
+  } finally {
+    await cwdClient.close();
     rmSync(fakeDshHome, { recursive: true, force: true });
   }
 
-  // Also verify direct `node server.mjs` execution (npx / CLI path) starts once and reports injected version
+  // Verify bootstrap failure reports diagnostic stderr when neither profile nor package is installed
+  const emptyDshHome = mkdtempSync(join(tmpdir(), 'bangumi-mcp-empty-dsh-'));
+  try {
+    const failed = spawnSync(process.execPath, ['--input-type=module', '-e', PACKAGE_BOOTSTRAP_CODE], {
+      cwd: emptyDshHome,
+      env: { ...process.env, DSH_HOME: emptyDshHome, DSH_PROFILE: '' },
+      encoding: 'utf8',
+    });
+    assert.equal(failed.status, 1);
+    assert.ok(failed.stderr.includes('bangumi-mcp bootstrap failed: bin/server.mjs not found'));
+  } finally {
+    rmSync(emptyDshHome, { recursive: true, force: true });
+  }
+
+  // Also verify direct `node bin/server.mjs` execution (npx / CLI path) starts once and reports injected version
   const directTransport = new StdioClientTransport({
     command: process.execPath,
-    args: [resolve('server.mjs')],
+    args: [resolve('bin/server.mjs')],
     stderr: 'pipe',
   });
   const directClient = new Client({ name: 'direct-bundle-test', version: SERVER_VERSION });

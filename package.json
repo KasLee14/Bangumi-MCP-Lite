@@ -16,7 +16,7 @@
   "engines": {
     "node": ">=22.0.0"
   },
-  "icon": "./icon.svg",
+  "icon": "./dsh/icon.svg",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -27,19 +27,20 @@
     "acgn"
   ],
   "bin": {
-    "bangumi-mcp-lite": "server.mjs"
+    "bangumi-mcp-lite": "bin/server.mjs"
   },
   "exports": {
-    ".": "./server.mjs",
-    "./server": "./server.mjs",
-    "./cordis.patch.yml": "./cordis.patch.yml",
+    ".": "./bin/server.mjs",
+    "./server": "./bin/server.mjs",
+    "./dsh/*": "./dsh/*",
+    "./cordis.patch.yml": "./dsh/cordis.patch.yml",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"
   },
   "files": [
-    "server.mjs",
-    "cordis.patch.yml",
-    "icon.svg",
+    "bin/server.mjs",
+    "dsh/cordis.patch.yml",
+    "dsh/icon.svg",
     "locale",
     "docs",
     "README.md",
@@ -47,7 +48,7 @@
   ],
   "dsh": {
     "bundle": {
-      "patch": "./cordis.patch.yml"
+      "patch": "./dsh/cordis.patch.yml"
     }
   },
   "scripts": {
@@ -59,7 +60,7 @@
     "setup:dsh:package": "node scripts/setup-dsh.mjs --strategy=package",
     "setup:dsh:appdata": "node scripts/setup-dsh.mjs --strategy=appdata",
     "setup:dsh:local": "node scripts/setup-dsh.mjs --strategy=local",
-    "start": "node server.mjs",
+    "start": "node bin/server.mjs",
     "test": "npm run build && node --test test/*.test.mjs",
     "verify:live": "npm run build:bundle && node scripts/verify-live.mjs"
   },
